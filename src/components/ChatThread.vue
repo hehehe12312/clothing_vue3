@@ -1,32 +1,41 @@
 <script setup>
 import { onUnmounted, ref, watch } from "vue";
-import { Picture, Promotion, VideoPause } from "@element-plus/icons-vue";
+import { Promotion, VideoPause } from "@element-plus/icons-vue";
 import ChatMessage from "./ChatMessage.vue";
-import { useSpeech } from "../composables/useSpeech";
+import { downloadAnalysisReport } from "../api";
 
 const props = defineProps({
-  sessionId: { type: String, required: true },
+  sessionId: { type: [String, Number], default: null },
+  title: { type: String, default: "分析报告" },
   messages: { type: Array, required: true },
   sending: { type: Boolean, default: false },
   error: { type: String, default: "" },
 });
 
-const emit = defineEmits(["send", "stop", "update:error"]);
+const emit = defineEmits(["send", "stop"]);
 
 const draft = ref("");
-const imageFile = ref(null);
-const imagePreview = ref("");
-const fileInput = ref(null);
 const copiedIndex = ref(-1);
+const exportingIndex = ref(-1);
+const exportError = ref("");
 const messagePane = ref(null);
 let stickToBottom = true;
 let scrollFrame = 0;
 let paneObserver = null;
 const stickThreshold = 48;
 
-const { speakingIndex, speechLoading, toggleSpeech, stopSpeech } = useSpeech((message) => {
-  emit("update:error", message);
-});
+async function exportReport(text, index) {
+  if (exportingIndex.value !== -1) return;
+  exportError.value = "";
+  exportingIndex.value = index;
+  try {
+    await downloadAnalysisReport(props.title, text);
+  } catch (error) {
+    exportError.value = error instanceof Error ? error.message : "报告导出失败";
+  } finally {
+    exportingIndex.value = -1;
+  }
+}
 
 async function copyMarkdown(text, index) {
   try {
@@ -94,58 +103,19 @@ watch(
   () => pinToBottom(),
 );
 
-function clearImage() {
-  if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
-  imageFile.value = null;
-  imagePreview.value = "";
-}
-
-function pickImage() {
-  fileInput.value?.click();
-}
-
-function isImageFile(file) {
-  const type = (file.type || "").toLowerCase();
-  if (["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"].includes(type)) return true;
-  return /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || "");
-}
-
-function onPick(event) {
-  const file = event.target.files?.[0];
-  event.target.value = "";
-  if (!file) return;
-  if (!isImageFile(file)) {
-    emit("update:error", "只接受 jpg、png、webp、heic");
-    return;
-  }
-  emit("update:error", "");
-  clearImage();
-  imageFile.value = file;
-  imagePreview.value = URL.createObjectURL(file);
-}
-
 function submit() {
+  if (props.sending) return;
   const text = draft.value.trim();
-  if (!text && !imageFile.value) return;
-  const file = imageFile.value;
+  if (!text) return;
   draft.value = "";
-  imageFile.value = null;
-  if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
-  imagePreview.value = "";
-  emit("send", { text, file });
+  emit("send", text);
 }
 
 function isStreaming(index) {
   return props.sending && index === props.messages.length - 1;
 }
 
-function isSpeaking(index) {
-  return speakingIndex.value === index || speechLoading.value === index;
-}
-
 onUnmounted(() => {
-  stopSpeech();
-  clearImage();
   if (scrollFrame) cancelAnimationFrame(scrollFrame);
   unbindPane(messagePane.value);
 });
@@ -162,29 +132,29 @@ defineExpose({ pinToBottom });
         :message="message"
         :streaming="isStreaming(index)"
         :copied="copiedIndex === index"
-        :speaking="isSpeaking(index)"
+        :exporting="exportingIndex === index"
         @copy="copyMarkdown(message.content, index)"
-        @speak="toggleSpeech(message.content, index)"
+        @export="exportReport(message.content, index)"
       />
-      <p v-if="sending && !messages.at(-1)?.content" class="pending">客服思考中...</p>
+      <p v-if="sending && !messages.at(-1)?.content" class="pending">正在分析资料...</p>
     </div>
-    <el-alert v-if="error" class="gap" :title="error" type="error" show-icon :closable="false" />
-    <div v-if="imagePreview" class="image-draft">
-      <img :src="imagePreview" alt="待发送的图片" />
-      <el-button text aria-label="移除图片" :disabled="sending" @click="clearImage">移除</el-button>
-    </div>
+    <el-alert v-if="error || exportError" class="gap" :title="error || exportError" type="error" show-icon :closable="false" />
     <div class="composer-row">
-      <el-button class="upload-image" text circle aria-label="上传图片" :disabled="sending" @click="pickImage">
-        <el-icon><Picture /></el-icon>
-      </el-button>
-      <input ref="fileInput" class="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" @change="onPick" />
-      <el-input v-model="draft" class="composer" placeholder="请输入" @keyup.enter="submit" />
+      <el-input
+        v-model="draft"
+        class="composer"
+        type="textarea"
+        resize="none"
+        :autosize="{ minRows: 2, maxRows: 6 }"
+        placeholder="粘贴供应商通知、差评、竞品情报、到货消息等零散业务资料"
+        @keydown.enter.exact.prevent="submit"
+      />
       <el-button
         class="send"
         circle
         type="primary"
         :aria-label="sending ? '停止' : '发送'"
-        :disabled="!sending && !draft.trim() && !imageFile"
+        :disabled="!sending && !draft.trim()"
         @click="sending ? emit('stop') : submit()"
       >
         <el-icon><VideoPause v-if="sending" /><Promotion v-else /></el-icon>

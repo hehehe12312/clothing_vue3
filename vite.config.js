@@ -12,6 +12,7 @@ export default defineConfig({
       "/knowledge": "http://127.0.0.1:8000",
       "/speech": "http://127.0.0.1:8000",
       "/sessions": "http://127.0.0.1:8000",
+      "/analysis": "http://127.0.0.1:8000",
       "/documents": "http://127.0.0.1:8000",
       "/images": "http://127.0.0.1:8000",
     },

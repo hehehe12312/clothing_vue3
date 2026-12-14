@@ -17,6 +17,53 @@ export async function fetchHealth() {
   return response.json();
 }
 
+export async function listAnalysisSessions() {
+  const response = await fetch(`${base}/analysis/sessions`);
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
+export async function createAnalysisSession(messages = []) {
+  const response = await fetch(`${base}/analysis/sessions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages }),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
+export async function fetchAnalysisSession(sessionId) {
+  const response = await fetch(`${base}/analysis/sessions/${encodeURIComponent(sessionId)}`);
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
+export async function downloadAnalysisReport(title, content) {
+  const response = await fetch(`${base}/analysis/reports/pdf`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, content }),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const filename = `${String(title || "分析报告").replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 40) || "分析报告"}.pdf`;
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function deleteAnalysisSession(sessionId) {
+  const response = await fetch(`${base}/analysis/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
+  if (!response.ok) throw new Error(await readError(response));
+  return response.json();
+}
+
 export async function listSessions(userId = "default") {
   const response = await fetch(`${base}/sessions?user_id=${encodeURIComponent(userId)}`);
   if (!response.ok) throw new Error(await readError(response));
@@ -93,6 +140,7 @@ export async function streamChat(messages, userId, sessionId, onText, signal) {
   const decoder = new TextDecoder();
   let buffer = "";
   let full = "";
+  let sessionFromServer = sessionId ?? null;
   const cancelReader = () => {
     reader.cancel().catch(() => {});
   };
@@ -116,7 +164,8 @@ export async function streamChat(messages, userId, sessionId, onText, signal) {
         } catch {
           continue;
         }
-        if (signal?.aborted) return full;
+        if (signal?.aborted) return { text: full, sessionId: sessionFromServer };
+        if (event === "done" && payload.session_id != null) sessionFromServer = payload.session_id;
         if (event === "token" && payload.text) {
           full += payload.text;
           onText(full);
@@ -126,7 +175,7 @@ export async function streamChat(messages, userId, sessionId, onText, signal) {
   } finally {
     signal?.removeEventListener("abort", cancelReader);
   }
-  return full;
+  return { text: full, sessionId: sessionFromServer };
 }
 
 export async function createAfterSalesRulesDocument(question, signal) {

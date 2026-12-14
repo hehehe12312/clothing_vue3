@@ -4,6 +4,7 @@ const FIELD_ROWS = [
   { key: "arrive_date", label: "到货日期", aliases: ["到货日期", "到货时间", "arrive_date"] },
   { key: "stock", label: "库存", aliases: ["stock", "库存"] },
   { key: "complaint_point", label: "投诉点", aliases: ["投诉点", "客诉", "complaint_point"] },
+  { key: "price", label: "价钱", aliases: ["价钱", "售价", "价格", "price"] },
   { key: "competitor_price", label: "竞品价", aliases: ["竞品价", "竞品价格", "competitor_price"] },
   { key: "fabric_note", label: "面料说明", aliases: ["面料说明", "面料", "fabric_note"] },
 ];

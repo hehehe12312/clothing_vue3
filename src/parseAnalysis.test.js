@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseAnalysis } from "./parseAnalysis.js";
 
-const LABELS = ["商品名称", "SKU", "到货日期", "库存", "投诉点", "竞品价", "面料说明"];
+const LABELS = ["商品名称", "SKU", "到货日期", "库存", "投诉点", "价钱", "竞品价", "面料说明"];
 
-test("带字段名的三段回复补齐七行，无风险时清单为空", () => {
+test("带字段名的三段回复补齐八行，无风险时清单为空", () => {
   const parsed = parseAnalysis(`## 结构化信息
 - 商品名称：山脊冲锋衣
 - SKU：SS-100
@@ -19,7 +19,7 @@ test("带字段名的三段回复补齐七行，无风险时清单为空", () =>
   assert.equal(parsed.fields.find((row) => row.label === "商品名称").value, "山脊冲锋衣");
   assert.equal(parsed.fields.find((row) => row.label === "SKU").value, "SS-100");
   assert.equal(parsed.fields.find((row) => row.label === "库存").value, "12");
-  for (const label of ["到货日期", "投诉点", "竞品价", "面料说明"]) {
+  for (const label of ["到货日期", "投诉点", "价钱", "竞品价", "面料说明"]) {
     assert.equal(parsed.fields.find((row) => row.label === label).value, "未提供");
   }
   assert.deepEqual(parsed.risks, []);
@@ -60,7 +60,7 @@ test("JSON 里的 null 保持为未提供", () => {
   assert.equal(parsed.fields.find((row) => row.label === "SKU").value, "SS-100");
   assert.equal(parsed.fields.find((row) => row.label === "库存").value, "12");
   assert.equal(parsed.fields.find((row) => row.label === "竞品价").value, "399");
-  for (const label of ["到货日期", "投诉点", "面料说明"]) {
+  for (const label of ["到货日期", "投诉点", "价钱", "面料说明"]) {
     assert.equal(parsed.fields.find((row) => row.label === label).value, "未提供");
   }
 });

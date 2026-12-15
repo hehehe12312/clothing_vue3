@@ -367,6 +367,11 @@ html.dark .bubble .key-number {
   max-width: min(760px, calc(100% - 52px));
 }
 
+.analysis-confirm {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+
 .analysis-cards {
   display: flex;
   flex-direction: column;

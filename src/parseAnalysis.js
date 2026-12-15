@@ -96,9 +96,14 @@ export function parseAnalysis(content) {
     bodies[mark.key] = text.slice(mark.end, next).trim();
     seen[mark.key] = true;
   });
+  const preface = marks.length ? text.slice(0, marks[0].index).trim() : "";
+  const confirm = preface.startsWith("需要确认")
+    ? preface.split("：").slice(1).join("：").trim()
+    : "";
   return {
     hasCards: marks.length > 0,
     seen,
+    confirm,
     fields: seen.structured ? parseFields(bodies.structured) : [],
     risks: seen.risks ? parseItems(bodies.risks) : [],
     todos: seen.todos ? parseItems(bodies.todos) : [],

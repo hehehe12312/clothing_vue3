@@ -39,6 +39,21 @@ test("没有字段名时结构化信息用一行内容", () => {
   assert.deepEqual(parsed.todos, ["安排补货"]);
 });
 
+test("需要确认显示在表格前面", () => {
+  const parsed = parseAnalysis(`需要确认：这条竞品价对应哪一款？东面冲锋衣、西面冲锋衣，还是南面冲锋衣？确认前不写入竞品价。
+
+## 结构化信息
+- 商品名称：东面冲锋衣、西面冲锋衣、南面冲锋衣
+- 竞品价：未提供
+## 风险清单
+无
+## 待办清单
+无`);
+
+  assert.equal(parsed.confirm, "这条竞品价对应哪一款？东面冲锋衣、西面冲锋衣，还是南面冲锋衣？确认前不写入竞品价。");
+  assert.equal(parsed.fields.find((row) => row.label === "竞品价").value, "未提供");
+});
+
 test("资料不足时不拆成三块卡片", () => {
   const parsed = parseAnalysis("资料不足");
 

@@ -28,6 +28,7 @@ function pending(key) {
   <article v-show="message.content" class="row" :class="message.role">
     <el-avatar :src="circleUrl" :size="30" />
     <div v-if="message.role === 'assistant' && analysis.hasCards" class="reply analysis-reply" :class="{ streaming }">
+      <p v-if="analysis.confirm" class="analysis-confirm">{{ analysis.confirm }}</p>
       <div class="analysis-cards">
         <el-card shadow="never">
           <template #header>结构化信息</template>
